@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>для тебя, любимая Маргоша&lt;3</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .app-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 32px 16px 20px 16px;
+    background: radial-gradient(circle at 50% 42%, rgba(90, 8, 34, 0.30) 0%, rgba(0, 0, 0, 1) 70%);
+  }
+
+  .header-title {
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    color: #f8f8f8;
+    min-height: 28px;
+    text-align: center;
+    z-index: 10;
+    text-shadow: 0 0 14px rgba(255, 55, 110, 0.55);
+    padding: 0 8px;
+  }
+
+  .canvas-wrapper {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* MacOS Terminal Window */
+  .code-window {
+    width: 100%;
+    max-width: 440px;
+    background: rgba(18, 18, 22, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), 0 0 20px rgba(255, 45, 115, 0.08);
+    overflow: hidden;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+  }
+
+  .window-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(28, 28, 34, 0.95);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .traffic-lights {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .dot.red { background: #ff5f56; }
+  .dot.yellow { background: #ffbd2e; }
+  .dot.green { background: #27c93f; }
+
+  .window-title {
+    font-family: "SF Mono", "Menlo", "Monaco", "Consolas", monospace;
+    font-size: 11px;
+    color: #9ca3af;
+  }
+
+  .window-spacer {
+    width: 42px;
+  }
+
+  .code-body {
+    padding: 10px 12px;
+    height: 112px;
+    overflow: hidden;
+    font-family: "SF Mono", "Menlo", "Monaco", "Consolas", monospace;
+    font-size: 10.5px;
+    line-height: 1.48;
+    color: #d4d4d8;
+    position: relative;
+  }
+
+  .code-scroll {
+    will-change: transform;
+  }
+
+  .code-line {
+    display: flex;
+    white-space: pre;
+  }
+
+  .line-num {
+    width: 22px;
+    color: #52525b;
+    text-align: right;
+    padding-right: 10px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .kw { color: #ff7b72; }
+  .fn { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .num { color: #79c0ff; }
+  .cls { color: #ffa657; }
+</style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+  <div class="header-title" id="headerTitle"></div>
+
+  <div class="canvas-wrapper" id="canvasWrapper">
+    <canvas id="flowerCanvas"></canvas>
+  </div>
+
+  <div class="code-window">
+    <div class="window-bar">
+      <div class="traffic-lights">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <div class="window-title">rose.py — main()</div>
+      <div class="window-spacer"></div>
+    </div>
+    <div class="code-body" id="codeBody">
+      <div class="code-scroll" id="codeScroll"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+    if (tg.setHeaderColor) tg.setHeaderColor('#000000');
+    if (tg.setBackgroundColor) tg.setBackgroundColor('#000000');
+  }
+
+  const pythonLines = [
+    '<span class="num">3</span>  WORDS = [<span class="str">"Маргарита"</span>, <span class="str">"Я тебя люблю"</span>, <span class="str">"Margarita"</span>, <span class="str">"I love you"</span>]',
+    '<span class="num">4</span>  PETAL_LAYERS = <span class="num">18</span>',
+    '<span class="num">5</span>',
+    '<span class="num">6</span>  <span class="kw">def</span> <span class="fn">neon_rose_contour</span>(layer, theta, bloom):',
+    '<span class="num">7</span>      r = (<span class="num">14</span> + layer * <span class="num">7.2</span>) * (<span class="num">0.35</span> + <span class="num">0.65</span> * bloom)',
+    '<span class="num">8</span>      lobe = math.sin(<span class="num">3</span> * theta + layer * <span class="num">1.15</span>) * (<span class="num">0.22</span> * r)',
+    '<span class="num">9</span>      curl = math.cos(<span class="num">2</span> * theta - layer) * (<span class="num">0.12</span> * r * bloom)',
+    '<span class="num">10</span>     <span class="kw">return</span> polar_to_3d(r + lobe + curl, theta, layer)',
+    '<span class="num">11</span>',
+    '<span class="num">12</span> <span class="kw">def</span> <span class="fn">spawn_love_cloud</span>(count=<span class="num">78</span>):',
+    '<span class="num">13</span>     <span class="kw">return</span> [FloatingPhrase(choice(WORDS), depth=rand()) <span class="kw">for</span> _ <span class="kw">in</span> range(count)]',
+    '<span class="num">14</span>',
+    '<span class="num">15</span> <span class="kw">def</span> <span class="fn">render</span>(screen, t):',
+    '<span class="num">16</span>     bloom = ease((t - <span class="num">0.25</span>) / <span class="num">4.2</span>)',
+    '<span class="num">17</span>     draw_love_cloud(screen, t)',
+    '<span class="num">18</span>     draw_stem_and_leaves(screen, bloom)',
+    '<span class="num">19</span>     draw_neon_rose_bud(screen, bloom, glow=<span class="num">14</span>)',
+    '<span class="num">20</span>',
+    '<span class="num">21</span> <span class="kw">def</span> <span class="fn">main</span>():',
+    '<span class="num">22</span>     screen = <span class="cls">Screen</span>(title=<span class="str">"для тебя, любимая Маргоша&lt;3"</span>)',
+    '<span class="num">23</span>     <span class="kw">while</span> screen.open:',
+    '<span class="num">24</span>         t = screen.time % <span class="num">16</span>',
+    '<span class="num">25</span>         render(screen, t) <span class="kw">if</span> t &lt; <span class="num">11.5</span> <span class="kw">else</span> dissolve(screen)',
+    '<span class="num">26</span>         screen.flip(fps=<span class="num">60</span>)'
+  ];
+
+  const codeScroll = document.getElementById('codeScroll');
+  codeScroll.innerHTML = pythonLines.map(line => `<div class="code-line">${line}</div>`).join('');
+
+  const headerEl = document.getElementById('headerTitle');
+  const fullTitle = "для тебя, любимая Маргоша<3";
+
+  function updateTitle(t) {
+    if (t < 0.2) {
+      headerEl.textContent = "";
+    } else if (t < 1.5) {
+      const progress = Math.min(1, (t - 0.2) / 1.2);
+      const chars = Math.floor(progress * fullTitle.length);
+      headerEl.textContent = fullTitle.slice(0, chars);
+    } else {
+      headerEl.textContent = fullTitle;
+    }
+  }
+
+  const canvas = document.getElementById('flowerCanvas');
+  const ctx = canvas.getContext('2d');
+  const wrapper = document.getElementById('canvasWrapper');
+
+  const PHRASES = [
+    "Маргарита",
+    "Я тебя люблю",
+    "Margarita",
+    "I love you",
+    "Marguerite",
+    "Je t'aime",
+    "Margherita",
+    "Ti amo",
+    "Margarethe",
+    "Ich liebe dich",
+    "Te amo",
+    "マルガリータ",
+    "愛してる",
+    "마르가리타",
+    "사랑해",
+    "我爱你",
+    "Kocham Cię",
+    "Te iubesc",
+    "Σ'αγαπώ",
+    "Seni seviyorum",
+    "Eu te amo",
+    "Ik hou van jou",
+    "Jeg elsker dig",
+    "Jag älskar dig",
+    "Miluji tě",
+    "Szeretlek",
+    "Я кахаю цябе",
+    "Я тебе кохаю"
+  ];
+
+  let W = 380;
+  let H = 440;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  // Dense cloud of floating phrases across the entire screen
+  const CLOUD_COUNT = 82;
+  let cloudItems = [];
+
+  function initCloud() {
+    cloudItems = [];
+    for (let i = 0; i < CLOUD_COUNT; i++) {
+      const phrase = PHRASES[i % PHRASES.length];
+      const isName = phrase.toLowerCase().includes("мар") ||
+                     phrase.toLowerCase().includes("mar") ||
+                     phrase === "マルガリータ" ||
+                     phrase === "마르가리타";
+      // Distribute across screen with gentle clustering around the rose too
+      const rx = Math.random();
+      const ry = Math.random();
+      const depth = 0.25 + Math.random() * 0.75; // 0.25 (far/dim) to 1.0 (near/bright)
+      cloudItems.push({
+        text: phrase,
+        isName,
+        nx: rx,
+        ny: ry,
+        depth,
+        speedX: (Math.random() - 0.5) * 8,
+        speedY: -4 - Math.random() * 10,
+        phase: Math.random() * Math.PI * 2,
+        ampX: 4 + Math.random() * 10,
+        fontSize: Math.round(9 + depth * 6.5)
+      });
+    }
+  }
+
+  function resize() {
+    const rect = wrapper.getBoundingClientRect();
+    W = Math.max(300, rect.width);
+    H = Math.max(300, rect.height);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  initCloud();
+
+  function ease(x) {
+    const c = Math.max(0, Math.min(1, x));
+    return c * c * (3 - 2 * c);
+  }
+
+  function mix(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  // Sparkling particles along the rose silhouette
+  let sparkles = [];
+  for (let i = 0; i < 65; i++) {
+    sparkles.push({
+      angle: Math.random() * Math.PI * 2,
+      layer: Math.floor(Math.random() * 16),
+      speed: (Math.random() - 0.5) * 0.8,
+      size: 1 + Math.random() * 1.8,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  function drawCloud(t, fadeOut) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i < cloudItems.length; i++) {
+      const item = cloudItems[i];
+      const appear = ease((t - (i % 15) * 0.08) / 1.2);
+      if (appear <= 0.01) continue;
+
+      // Continuous upward drift + gentle wave
+      let x = ((item.nx * W + item.speedX * t + Math.sin(t * 1.2 + item.phase) * item.ampX) % W + W) % W;
+      let y = ((item.ny * H + item.speedY * t) % H + H) % H;
+
+      const twinkle = 0.72 + 0.28 * Math.sin(t * 2.6 + item.phase);
+      const alpha = item.depth * 0.68 * twinkle * appear * fadeOut;
+
+      ctx.font = `${item.depth > 0.78 ? '500' : '400'} ${item.fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+
+      if (item.isName) {
+        ctx.fillStyle = `rgba(255, 165, 195, ${alpha})`;
+        ctx.shadowColor = `rgba(255, 45, 110, ${alpha * 0.8})`;
+        ctx.shadowBlur = item.depth > 0.7 ? 8 : 0;
+      } else {
+        ctx.fillStyle = `rgba(255, 95, 135, ${alpha * 0.92})`;
+        ctx.shadowColor = `rgba(220, 20, 75, ${alpha * 0.6})`;
+        ctx.shadowBlur = item.depth > 0.75 ? 6 : 0;
+      }
+
+      ctx.fillText(item.text, x, y);
+    }
+    ctx.restore();
+  }
+
+  function drawNeonRose(t, fadeOut) {
+    const bloom = ease((t - 0.2) / 3.8);
+    const sway = Math.sin(t * 0.85) * 0.06;
+
+    const cx = W * 0.5;
+    const headY = H * 0.36;
+    const scale = Math.min(W, H) / 410;
+
+    ctx.save();
+    ctx.translate(cx, headY);
+    ctx.rotate(sway);
+    ctx.scale(scale, scale);
+
+    // 1. GREEN STEM WITH THORNS & LEAVES
+    const stemGrow = ease(t / 1.8);
+    if (stemGrow > 0.01) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const stemEndY = 215 * stemGrow;
+      const ctrlX = 14 * stemGrow;
+      const endX = -8 * stemGrow;
+
+      // Outer green glow
+      ctx.strokeStyle = `rgba(34, 215, 115, ${0.85 * fadeOut})`;
+      ctx.shadowColor = `rgba(25, 220, 110, ${0.8 * fadeOut})`;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 3.2;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 28);
+      ctx.quadraticCurveTo(ctrlX, 28 + (stemEndY - 28) * 0.55, endX, stemEndY);
+      ctx.stroke();
+
+      // Inner bright core of stem
+      ctx.strokeStyle = `rgba(165, 255, 195, ${0.9 * fadeOut})`;
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Thorns on stem
+      if (stemGrow > 0.45) {
+        ctx.fillStyle = `rgba(45, 225, 125, ${0.9 * fadeOut})`;
+        // Right thorn
+        ctx.beginPath();
+        ctx.moveTo(6, 78);
+        ctx.lineTo(17, 83);
+        ctx.lineTo(7, 89);
+        ctx.closePath();
+        ctx.fill();
+
+        if (stemGrow > 0.72) {
+          // Left thorn
+          ctx.beginPath();
+          ctx.moveTo(3, 136);
+          ctx.lineTo(-9, 142);
+          ctx.lineTo(2, 148);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Two sculpted rose leaves (left and right)
+      const leafGrow = ease((t - 0.55) / 2.2);
+      if (leafGrow > 0.01) {
+        const drawLeaf = (attachX, attachY, dir, len, ang) => {
+          ctx.save();
+          ctx.translate(attachX, attachY);
+          ctx.rotate(ang);
+          ctx.scale(leafGrow, leafGrow);
+
+          const L = len * dir;
+          const Wl = len * 0.34;
+
+          ctx.strokeStyle = `rgba(36, 225, 120, ${0.9 * fadeOut})`;
+          ctx.fillStyle = `rgba(15, 85, 45, ${0.22 * fadeOut})`;
+          ctx.shadowColor = `rgba(30, 230, 115, ${0.75 * fadeOut})`;
+          ctx.shadowBlur = 10;
+          ctx.lineWidth = 2.0;
+
+          // Leaf blade outline
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(L * 0.32, -Wl, L * 0.74, -Wl * 0.75, L, -4);
+          ctx.bezierCurveTo(L * 0.74, Wl * 0.75, L * 0.32, Wl, 0, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Central vein + side veins
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = `rgba(140, 255, 185, ${0.65 * fadeOut})`;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(L * 0.5, -2, L * 0.92, -3.5);
+          ctx.moveTo(L * 0.3, -1);
+          ctx.lineTo(L * 0.48, -Wl * 0.48);
+          ctx.moveTo(L * 0.35, 0);
+          ctx.lineTo(L * 0.52, Wl * 0.45);
+          ctx.moveTo(L * 0.58, -2);
+          ctx.lineTo(L * 0.74, -Wl * 0.38);
+          ctx.stroke();
+
+          ctx.restore();
+        };
+
+        drawLeaf(6, 98, -1, 78, -0.18);
+        drawLeaf(4, 134, 1, 84, 0.22);
+      }
+
+      // Green calyx / sepals cradling the bottom of the rose bud
+      ctx.strokeStyle = `rgba(40, 225, 120, ${0.9 * fadeOut})`;
+      ctx.fillStyle = `rgba(18, 95, 50, ${0.35 * fadeOut})`;
+      ctx.shadowColor = `rgba(30, 220, 110, ${0.7 * fadeOut})`;
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 1.8;
+
+      const sepalScale = 0.5 + 0.5 * bloom;
+      const sepals = [
+        [-12, 34, -48 * sepalScale, 52],
+        [12, 34, 48 * sepalScale, 52],
+        [-5, 38, -22 * sepalScale, 62],
+        [5, 38, 22 * sepalScale, 62]
+      ];
+      for (const [sx, sy, tx, ty] of sepals) {
+        ctx.beginPath();
+        ctx.moveTo(0, 32);
+        ctx.quadraticCurveTo(sx * 1.4, sy + 6, tx, ty);
+        ctx.quadraticCurveTo(sx * 0.5, sy + 12, 0, 36);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // 2. NEON ROSE BUD & LAYERED SPIRAL PETALS
+    ctx.save();
+
+    // Soft crimson ambient aura behind rose head
+    const grad = ctx.createRadialGradient(0, -10, 8, 0, -10, 130 * (0.4 + 0.6 * bloom));
+    grad.addColorStop(0, `rgba(255, 25, 85, ${0.32 * fadeOut})`);
+    grad.addColorStop(0.55, `rgba(180, 10, 55, ${0.14 * fadeOut})`);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, -10, 135, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer broad cupped rose petals (back -> front layering for unmistakable rose cup silhouette)
+    const outerPetals = [
+      // Back & side wide petals
+      { rx: 0, ry: -26, w: 66, h: 52, rot: 0, open: 1.0, bright: 0.55 },
+      { rx: -42, ry: -14, w: 56, h: 58, rot: -0.52, open: 0.95, bright: 0.72 },
+      { rx: 42, ry: -14, w: 56, h: 58, rot: 0.52, open: 0.95, bright: 0.72 },
+      // Mid-outer rounded petals
+      { rx: -32, ry: 4, w: 54, h: 52, rot: -0.35, open: 0.85, bright: 0.85 },
+      { rx: 32, ry: 4, w: 54, h: 52, rot: 0.35, open: 0.85, bright: 0.85 },
+      // Front embracing goblet petal
+      { rx: 0, ry: 12, w: 64, h: 48, rot: 0, open: 0.80, bright: 0.98 }
+    ];
+
+    for (let i = 0; i < outerPetals.length; i++) {
+      const p = outerPetals[i];
+      const pScale = 0.38 + 0.62 * bloom * p.open;
+      ctx.save();
+      ctx.translate(p.rx * pScale, p.ry * pScale);
+      ctx.rotate(p.rot * (0.35 + 0.65 * bloom));
+      ctx.scale(pScale, pScale);
+
+      const w = p.w;
+      const h = p.h;
+
+      // Velvet dark crimson fill so overlapping petals hide lines behind them cleanly
+      ctx.fillStyle = `rgba(38, 3, 16, ${0.78 * fadeOut})`;
+      ctx.strokeStyle = `rgba(255, ${Math.round(35 + 45 * p.bright)}, ${Math.round(95 + 50 * p.bright)}, ${(0.65 + 0.35 * p.bright) * fadeOut})`;
+      ctx.shadowColor = `rgba(255, 20, 80, ${0.85 * fadeOut})`;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2.2;
+
+      // Heart-topped rose petal path
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.55);
+      ctx.bezierCurveTo(-w * 1.15, h * 0.42, -w * 1.12, -h * 0.55, -w * 0.28, -h * 0.58);
+      ctx.quadraticCurveTo(0, -h * 0.46, w * 0.28, -h * 0.58);
+      ctx.bezierCurveTo(w * 1.12, -h * 0.55, w * 1.15, h * 0.42, 0, h * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner luminous rim highlight along the top curled edge of the petal
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(255, 175, 205, ${0.55 * p.bright * fadeOut})`;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.68, -h * 0.32);
+      ctx.bezierCurveTo(-w * 0.55, -h * 0.55, -w * 0.22, -h * 0.56, 0, -h * 0.46);
+      ctx.bezierCurveTo(w * 0.22, -h * 0.56, w * 0.55, -h * 0.55, w * 0.68, -h * 0.32);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // 3. TIGHT SPIRAL CENTER OF THE ROSE (14 concentric curled spiral arcs)
+    ctx.save();
+    ctx.translate(0, -14 * (0.5 + 0.5 * bloom));
+
+    const spiralLayers = 14;
+    for (let s = spiralLayers; s >= 1; s--) {
+      const ratio = s / spiralLayers;
+      const rX = (5 + s * 3.1) * (0.38 + 0.62 * bloom);
+      const rY = (3.8 + s * 2.1) * (0.38 + 0.62 * bloom);
+      const rot = s * 1.12 + t * 0.28;
+
+      ctx.save();
+      ctx.rotate(rot);
+
+      ctx.fillStyle = `rgba(32, 2, 14, ${0.65 * fadeOut})`;
+      ctx.strokeStyle = `rgba(255, ${Math.round(45 + (1 - ratio) * 90)}, ${Math.round(105 + (1 - ratio) * 80)}, ${(0.72 + 0.28 * (1 - ratio)) * fadeOut})`;
+      ctx.shadowColor = `rgba(255, 30, 95, ${0.9 * fadeOut})`;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 1.9;
+
+      // Spiral rose petal ribbon arc
+      ctx.beginPath();
+      const startAng = -0.35;
+      const endAng = Math.PI * 1.28;
+      const steps = 28;
+      for (let k = 0; k <= steps; k++) {
+        const u = k / steps;
+        const a = mix(startAng, endAng, u);
+        const swell = Math.sin(u * Math.PI) * 0.28 + 0.86;
+        const px = Math.cos(a) * rX * swell;
+        const py = Math.sin(a) * rY * swell;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Delicate bright pink inner edge line
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(255, 195, 220, ${(0.35 + 0.45 * (1 - ratio)) * fadeOut})`;
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Glowing heart at the very center of the rose spiral
+    ctx.fillStyle = `rgba(255, 210, 230, ${0.95 * fadeOut})`;
+    ctx.shadowColor = `rgba(255, 60, 130, ${fadeOut})`;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // 4. FLOATING SPARKLES AROUND THE ROSE
+    for (let i = 0; i < sparkles.length; i++) {
+      const sp = sparkles[i];
+      const rad = (22 + sp.layer * 6.5) * (0.4 + 0.6 * bloom);
+      const ang = sp.angle + t * sp.speed * 0.45;
+      const sx = Math.cos(ang) * rad * 1.15;
+      const sy = -10 + Math.sin(ang) * rad * 0.85;
+      const pulse = 0.35 + 0.65 * Math.sin(t * 3.5 + sp.phase);
+
+      ctx.fillStyle = `rgba(255, 180, 210, ${pulse * 0.85 * bloom * fadeOut})`;
+      ctx.shadowColor = `rgba(255, 45, 115, ${fadeOut})`;
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sp.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  let startTime = performance.now();
+  const CYCLE_DURATION = 16.0;
+  const DISSOLVE_START = 12.2;
+
+  function animate(now) {
+    const elapsed = (now - startTime) / 1000;
+    const t = elapsed % CYCLE_DURATION;
+
+    updateTitle(t);
+
+    // Smooth fade out at end of cycle before restarting
+    let fadeOut = 1.0;
+    if (t > DISSOLVE_START) {
+      fadeOut = Math.max(0, 1 - (t - DISSOLVE_START) / (CYCLE_DURATION - DISSOLVE_START));
+    } else if (t < 0.4) {
+      fadeOut = t / 0.4;
+    }
+
+    const maxScroll = Math.max(0, codeScroll.scrollHeight - 98);
+    const scrollProgress = Math.min(1, t / (CYCLE_DURATION - 1.0));
+    codeScroll.style.transform = `translateY(${-scrollProgress * maxScroll}px)`;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw dense cloud of "Маргарита" and "Я тебя люблю" in multiple languages
+    drawCloud(t, fadeOut);
+
+    // Draw crisp glowing neon 3D rose in the center
+    drawNeonRose(t, fadeOut);
+
+    ctx.restore();
+    requestAnimationFrame(animate);
+  }
+
+  wrapper.addEventListener('click', () => {
+    startTime = performance.now();
+  });
+
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
